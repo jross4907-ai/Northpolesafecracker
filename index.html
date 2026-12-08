@@ -248,6 +248,82 @@
       color: #f1f5f9;
     }
 
+    /* Read Aloud Controls inside Riddle Card */
+    .riddle-audio-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-top: 10px;
+      padding-top: 9px;
+      border-top: 1px solid rgba(148, 163, 184, 0.16);
+    }
+
+    .read-aloud-btn {
+      flex: 1;
+      min-height: 44px;
+      padding: 0 12px;
+      border-radius: 12px;
+      background: rgba(251, 191, 36, 0.14);
+      border: 1.5px solid rgba(251, 191, 36, 0.45);
+      color: var(--gold);
+      font-size: 12px;
+      font-weight: 800;
+      letter-spacing: 0.03em;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      cursor: pointer;
+      transition: transform 0.1s ease, background 0.15s ease, border-color 0.15s ease;
+    }
+
+    .read-aloud-btn:active {
+      transform: scale(0.97);
+    }
+
+    .read-aloud-btn.speaking {
+      background: rgba(239, 68, 68, 0.18);
+      border-color: rgba(239, 68, 68, 0.65);
+      color: #fca5a5;
+      animation: pulseSpeak 1.2s ease-in-out infinite;
+    }
+
+    @keyframes pulseSpeak {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.25); }
+      50% { box-shadow: 0 0 0 5px rgba(239, 68, 68, 0); }
+    }
+
+    .auto-read-btn {
+      min-height: 44px;
+      padding: 0 11px;
+      border-radius: 12px;
+      background: rgba(15, 23, 42, 0.85);
+      border: 1px solid #334155;
+      color: var(--text-muted);
+      font-size: 11px;
+      font-weight: 800;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .auto-read-btn.active {
+      background: rgba(16, 185, 129, 0.16);
+      border-color: rgba(16, 185, 129, 0.5);
+      color: #6ee7b7;
+    }
+
+    .speech-fallback-note {
+      margin-top: 6px;
+      font-size: 11px;
+      color: #fca5a5;
+      text-align: center;
+    }
+
     /* Dial Stage */
     .dial-stage {
       display: flex;
@@ -720,6 +796,20 @@
       <p class="riddle-text" id="riddle-text">
         Turtledoves + Golden Rings + French Hens
       </p>
+
+      <div class="riddle-audio-bar">
+        <button type="button" class="read-aloud-btn" id="read-aloud-btn" aria-label="Read Clue Aloud">
+          <span id="read-aloud-icon">🗣️</span>
+          <span id="read-aloud-label">Read Clue Aloud</span>
+        </button>
+        <button type="button" class="auto-read-btn" id="auto-read-btn" aria-pressed="false" title="Automatically read next clue when unlocked">
+          <span id="auto-read-icon">○</span>
+          <span>Auto-Read</span>
+        </button>
+      </div>
+      <div class="speech-fallback-note hidden" id="speech-fallback-note">
+        Read Aloud is not supported in this browser.
+      </div>
     </section>
 
     <!-- Rotary Combination Dial -->
@@ -786,6 +876,44 @@
   </div>
 
   <!-- ===================================================================== -->
+  <!-- ORGANIZER PIN GATE MODAL                                              -->
+  <!-- ===================================================================== -->
+  <div class="modal-backdrop hidden" id="pin-modal" role="dialog" aria-modal="true" aria-labelledby="pin-modal-title">
+    <div class="modal-card" style="max-width: 360px; border-color: #fbbf24; text-align: center;">
+      <div style="font-size: 30px; margin-bottom: 6px;">🛡️</div>
+      <h2 id="pin-modal-title" style="font-size: 18px; font-weight: 900; color: #fff; margin-bottom: 4px;">
+        Organizer Access Only
+      </h2>
+      <p style="font-size: 12px; color: #94a3b8; margin-bottom: 14px; line-height: 1.4;">
+        Enter the Organizer PIN to edit riddles, view combinations, or generate Goosechase links.
+      </p>
+
+      <div class="form-group" style="text-align: left;">
+        <label class="form-label" for="pin-verify-input">Organizer PIN</label>
+        <input
+          type="password"
+          inputmode="numeric"
+          pattern="[0-9]*"
+          id="pin-verify-input"
+          class="text-input mono"
+          style="text-align: center; font-size: 20px; letter-spacing: 0.25em; font-weight: 800;"
+          placeholder="••••"
+          autocomplete="off"
+        />
+      </div>
+
+      <div id="pin-error-msg" class="hidden" style="font-size: 12px; font-weight: 700; color: #fca5a5; margin-bottom: 10px;">
+        Incorrect PIN. Try again.
+      </div>
+
+      <div class="setup-actions" style="margin-top: 8px;">
+        <button type="button" class="btn-slate" id="cancel-pin-btn">Cancel</button>
+        <button type="button" class="btn-gold" id="submit-pin-btn">Unlock Settings</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
   <!-- ORGANIZER SETUP & LINK GENERATOR MODAL                                -->
   <!-- ===================================================================== -->
   <div class="modal-backdrop hidden" id="setup-modal" role="dialog" aria-modal="true" aria-labelledby="setup-title">
@@ -831,6 +959,28 @@
         <input type="text" id="cfg-secret" class="text-input mono" style="text-transform: uppercase; color: #fbbf24; font-weight: 800;" placeholder="JINGLEVAULT" />
       </div>
 
+      <!-- Organizer PIN Customizer & SHA-256 Hash Generator -->
+      <div style="margin-top: 14px; padding: 11px; border-radius: 14px; background: rgba(15, 23, 42, 0.9); border: 1px solid #2d3b55;">
+        <div style="font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.05em; color: #fbbf24; margin-bottom: 4px;">
+          🔐 Organizer PIN Lock (SHA-256 Protected)
+        </div>
+        <p style="font-size: 11px; color: #94a3b8; line-height: 1.35; margin-bottom: 8px;">
+          Default PIN is <strong style="color: #fff;">1225</strong>. Set a custom PIN for your generated mission links (and copy its SHA-256 hash if editing the HTML file directly):
+        </p>
+        <div class="riddle-input-row" style="grid-template-columns: 1fr auto;">
+          <input type="text" inputmode="numeric" id="cfg-new-pin" class="text-input mono" placeholder="New PIN (e.g. 2512)" />
+          <button type="button" class="btn-slate" id="update-pin-btn" style="min-height: 44px; font-size: 12px;">
+            Set PIN
+          </button>
+        </div>
+        <div id="pin-hash-preview-box" class="hidden" style="margin-top: 8px;">
+          <div style="font-size: 10px; color: #6ee7b7; font-weight: 700; margin-bottom: 3px;">
+            ✅ PIN Updated! SHA-256 Hash (embedded in generated links):
+          </div>
+          <input type="text" id="pin-hash-output" class="text-input mono" style="font-size: 10px; min-height: 34px; color: #cbd5e1;" readonly />
+        </div>
+      </div>
+
       <div class="setup-actions">
         <button type="button" class="btn-slate" id="preview-setup-btn">Apply & Test</button>
         <button type="button" class="btn-gold" id="generate-link-btn">Generate Mission Link</button>
@@ -838,7 +988,7 @@
 
       <div class="link-output-box hidden" id="link-output-box">
         <div style="font-size: 11px; font-weight: 800; color: #6ee7b7; margin-bottom: 6px;">
-          ✅ Encoded Goosechase Link (Hidden Answer):
+          ✅ Encoded Goosechase Link (Hidden Answer + PIN Lock):
         </div>
         <input type="text" id="share-url-field" class="text-input mono" style="font-size: 11px; min-height: 38px; margin-bottom: 8px;" readonly />
         <button type="button" class="copy-big-btn" style="min-height: 44px; font-size: 13px;" id="copy-link-btn">
@@ -857,9 +1007,12 @@
        * CORE DATA & DEFAULT PUZZLE CONFIGURATION
        * =====================================================================
        */
-      const STORAGE_KEY = "jrg_north_pole_safe_v1_state";
+      const STORAGE_KEY = "jrg_safecracker_v2_data";
       const TOTAL_TICKS = 40; // Numbers 0 through 39
       const DEG_PER_TICK = 360 / TOTAL_TICKS; // 9 degrees per tick
+
+      // SHA-256 hash of default PIN "1225" (never stored in plain text)
+      const DEFAULT_PIN_HASH = "e7cf3ef4f17c3999a94f2c6f612e8a888e5b1026878e4e19398b23bd38ec221a";
 
       const DEFAULT_CONFIG = {
         riddles: [
@@ -868,7 +1021,8 @@
           "Total Ghosts in A Christmas Carol × Geese a-Laying"
         ],
         combo: [10, 9, 24],
-        secret: "JINGLEVAULT"
+        secret: "JINGLEVAULT",
+        pinHash: DEFAULT_PIN_HASH
       };
 
       // Step directions: +1 = Clockwise (Right), -1 = Counter-Clockwise (Left)
@@ -882,6 +1036,13 @@
       let hasMovedInStep = false;
       let isMuted = false;
       let isSolved = false;
+      let isMissionLinkMode = false;
+      let isOrganizerUnlocked = false;
+
+      // Speech / Read Aloud State
+      let isSpeaking = false;
+      let autoReadEnabled = false;
+      const speechSupported = typeof window !== "undefined" && "speechSynthesis" in window && typeof SpeechSynthesisUtterance !== "undefined";
 
       // Drag tracking
       let isDragging = false;
@@ -909,6 +1070,12 @@
       const riddleDirPill = document.getElementById("riddle-dir-pill");
       const riddleStepLabel = document.getElementById("riddle-step-label");
       const riddleText = document.getElementById("riddle-text");
+      const readAloudBtn = document.getElementById("read-aloud-btn");
+      const readAloudIcon = document.getElementById("read-aloud-icon");
+      const readAloudLabel = document.getElementById("read-aloud-label");
+      const autoReadBtn = document.getElementById("auto-read-btn");
+      const autoReadIcon = document.getElementById("auto-read-icon");
+      const speechFallbackNote = document.getElementById("speech-fallback-note");
       const lockTumblerBtn = document.getElementById("lock-tumbler-btn");
       const lockBtnText = document.getElementById("lock-btn-text");
       const resetDialBtn = document.getElementById("reset-dial-btn");
@@ -926,6 +1093,12 @@
       const copySecretText = document.getElementById("copy-secret-text");
       const closeWinBtn = document.getElementById("close-win-btn");
 
+      const pinModal = document.getElementById("pin-modal");
+      const pinVerifyInput = document.getElementById("pin-verify-input");
+      const pinErrorMsg = document.getElementById("pin-error-msg");
+      const cancelPinBtn = document.getElementById("cancel-pin-btn");
+      const submitPinBtn = document.getElementById("submit-pin-btn");
+
       const setupModal = document.getElementById("setup-modal");
       const closeSetupBtn = document.getElementById("close-setup-btn");
       const cfgR1 = document.getElementById("cfg-r1");
@@ -935,11 +1108,41 @@
       const cfgR3 = document.getElementById("cfg-r3");
       const cfgN3 = document.getElementById("cfg-n3");
       const cfgSecret = document.getElementById("cfg-secret");
+      const cfgNewPin = document.getElementById("cfg-new-pin");
+      const updatePinBtn = document.getElementById("update-pin-btn");
+      const pinHashPreviewBox = document.getElementById("pin-hash-preview-box");
+      const pinHashOutput = document.getElementById("pin-hash-output");
       const previewSetupBtn = document.getElementById("preview-setup-btn");
       const generateLinkBtn = document.getElementById("generate-link-btn");
       const linkOutputBox = document.getElementById("link-output-box");
       const shareUrlField = document.getElementById("share-url-field");
       const copyLinkBtn = document.getElementById("copy-link-btn");
+
+      /**
+       * =====================================================================
+       * SHA-256 HASHING FOR ORGANIZER PIN LOCK
+       * =====================================================================
+       */
+      async function sha256Hex(plainText) {
+        const clean = String(plainText).trim();
+        if (window.crypto && window.crypto.subtle) {
+          const data = new TextEncoder().encode(clean);
+          const hashBuffer = await window.crypto.subtle.digest("SHA-256", data);
+          const hashArray = Array.from(new Uint8Array(hashBuffer));
+          return hashArray.map((b) => b.toString(16).padStart(2, "0")).join("");
+        }
+        // Fallback deterministic hash if SubtleCrypto is unavailable on non-HTTPS local file
+        let h1 = 0xdeadbeef;
+        let h2 = 0x41c6ce57;
+        for (let i = 0; i < clean.length; i++) {
+          const ch = clean.charCodeAt(i);
+          h1 = Math.imul(h1 ^ ch, 2654435761);
+          h2 = Math.imul(h2 ^ ch, 1597334677);
+        }
+        h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909);
+        h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909);
+        return (4294967296 * (2097151 & h2) + (h1 >>> 0)).toString(16).padStart(16, "0");
+      }
 
       /**
        * =====================================================================
@@ -950,7 +1153,8 @@
         const payload = {
           r: cfg.riddles,
           n: cfg.combo,
-          s: cfg.secret
+          s: cfg.secret,
+          p: cfg.pinHash || DEFAULT_PIN_HASH
         };
         const json = JSON.stringify(payload);
         const bytes = new TextEncoder().encode(json);
@@ -980,7 +1184,8 @@
             return {
               riddles: parsed.r.map((x) => String(x)),
               combo: parsed.n.map((x) => ((parseInt(x, 10) % 40) + 40) % 40),
-              secret: String(parsed.s).trim().toUpperCase() || DEFAULT_CONFIG.secret
+              secret: String(parsed.s).trim().toUpperCase() || DEFAULT_CONFIG.secret,
+              pinHash: typeof parsed.p === "string" && parsed.p.length >= 16 ? parsed.p : DEFAULT_PIN_HASH
             };
           }
         } catch (e) {
@@ -997,11 +1202,14 @@
           const decoded = decodeConfig(cParam);
           if (decoded) {
             activeConfig = decoded;
+            isMissionLinkMode = true;
+            // Hide the visible gear icon on Goosechase mission links so kids aren't tempted
+            openSetupBtn.classList.add("hidden");
             return;
           }
         }
 
-        // Load saved organizer preset or mute state from localStorage
+        // Load saved organizer preset or audio preferences from localStorage
         try {
           const raw = localStorage.getItem(STORAGE_KEY);
           if (raw) {
@@ -1010,11 +1218,15 @@
               activeConfig = {
                 riddles: saved.preset.riddles || DEFAULT_CONFIG.riddles,
                 combo: saved.preset.combo.map((n) => ((parseInt(n, 10) % 40) + 40) % 40),
-                secret: saved.preset.secret || DEFAULT_CONFIG.secret
+                secret: saved.preset.secret || DEFAULT_CONFIG.secret,
+                pinHash: saved.preset.pinHash || DEFAULT_PIN_HASH
               };
             }
             if (typeof saved.isMuted === "boolean") {
               isMuted = saved.isMuted;
+            }
+            if (typeof saved.autoReadEnabled === "boolean") {
+              autoReadEnabled = saved.autoReadEnabled;
             }
           }
         } catch (err) {
@@ -1027,12 +1239,122 @@
           let existing = {};
           const raw = localStorage.getItem(STORAGE_KEY);
           if (raw) existing = JSON.parse(raw) || {};
-          const next = Object.assign({}, existing, { isMuted }, extra);
+          const next = Object.assign({}, existing, { isMuted, autoReadEnabled }, extra);
           localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
         } catch (err) {
           // Ignore storage errors
         }
       }
+
+      /**
+       * =====================================================================
+       * READ ALOUD (WEB SPEECH API SYNTHESIS)
+       * =====================================================================
+       */
+      function syncReadAloudUI() {
+        if (!speechSupported) {
+          readAloudBtn.disabled = true;
+          readAloudBtn.style.opacity = "0.5";
+          autoReadBtn.disabled = true;
+          autoReadBtn.style.opacity = "0.5";
+          speechFallbackNote.classList.remove("hidden");
+          return;
+        }
+
+        if (isSpeaking) {
+          readAloudBtn.classList.add("speaking");
+          readAloudIcon.textContent = "⏹️";
+          readAloudLabel.textContent = "Stop Reading";
+        } else {
+          readAloudBtn.classList.remove("speaking");
+          readAloudIcon.textContent = "🗣️";
+          readAloudLabel.textContent = "Read Clue Aloud";
+        }
+
+        if (autoReadEnabled) {
+          autoReadBtn.classList.add("active");
+          autoReadBtn.setAttribute("aria-pressed", "true");
+          autoReadIcon.textContent = "✓";
+        } else {
+          autoReadBtn.classList.remove("active");
+          autoReadBtn.setAttribute("aria-pressed", "false");
+          autoReadIcon.textContent = "○";
+        }
+      }
+
+      function stopReadingAloud() {
+        if (!speechSupported) return;
+        try {
+          window.speechSynthesis.cancel();
+        } catch (e) {}
+        isSpeaking = false;
+        syncReadAloudUI();
+      }
+
+      function speakCurrentClue() {
+        if (!speechSupported) {
+          speechFallbackNote.classList.remove("hidden");
+          return;
+        }
+
+        stopReadingAloud();
+
+        const stepIdx = Math.min(currentStep, 2);
+        const dirText = STEP_DIRECTIONS[stepIdx] === 1
+          ? "Spin right, clockwise."
+          : "Spin left, counter-clockwise.";
+        const clueBody = activeConfig.riddles[stepIdx] || "";
+        const fullUtteranceText = `Clue ${stepIdx + 1} of 3. ${dirText} ${clueBody}`;
+
+        try {
+          const utterance = new SpeechSynthesisUtterance(fullUtteranceText);
+          utterance.rate = 0.96;
+          utterance.pitch = 1.02;
+
+          utterance.onstart = () => {
+            isSpeaking = true;
+            syncReadAloudUI();
+          };
+          utterance.onend = () => {
+            isSpeaking = false;
+            syncReadAloudUI();
+          };
+          utterance.onerror = () => {
+            isSpeaking = false;
+            syncReadAloudUI();
+          };
+
+          isSpeaking = true;
+          syncReadAloudUI();
+          window.speechSynthesis.speak(utterance);
+        } catch (err) {
+          isSpeaking = false;
+          syncReadAloudUI();
+        }
+      }
+
+      readAloudBtn.addEventListener("click", () => {
+        if (isSpeaking) {
+          stopReadingAloud();
+        } else {
+          speakCurrentClue();
+        }
+      });
+
+      autoReadBtn.addEventListener("click", () => {
+        autoReadEnabled = !autoReadEnabled;
+        saveState();
+        syncReadAloudUI();
+        if (autoReadEnabled && !isSpeaking && !isSolved) {
+          speakCurrentClue();
+        }
+      });
+
+      // Cancel speech cleanly if player switches tabs or closes page
+      window.addEventListener("beforeunload", stopReadingAloud);
+      document.addEventListener("visibilitychange", () => {
+        if (document.hidden) stopReadingAloud();
+      });
 
       /**
        * =====================================================================
@@ -1383,6 +1705,7 @@
 
       function resetCombination(reasonMsg) {
         clearAutoLock();
+        stopReadingAloud();
         currentStep = 0;
         isSolved = false;
         hasMovedInStep = false;
@@ -1435,6 +1758,7 @@
         }
 
         // Correct tumbler!
+        stopReadingAloud();
         playClunkSound();
         if (navigator.vibrate) {
           try { navigator.vibrate([25, 30, 40]); } catch (e) {}
@@ -1449,6 +1773,10 @@
 
           const nextDirText = STEP_DIRECTIONS[currentStep] === 1 ? "RIGHT ↻" : "LEFT ↺";
           setBanner(`Tumbler ${currentStep} locked! Now spin ${nextDirText} for Clue ${currentStep + 1}.`, "success");
+
+          if (autoReadEnabled) {
+            setTimeout(speakCurrentClue, 350);
+          }
         } else {
           // All 3 tumblers unlocked!
           isSolved = true;
@@ -1464,6 +1792,7 @@
       }
 
       function showWinModal() {
+        stopReadingAloud();
         secretWordOutput.textContent = activeConfig.secret;
         winModal.classList.remove("hidden");
       }
@@ -1607,9 +1936,57 @@
 
       /**
        * =====================================================================
-       * ORGANIZER SETUP MODAL & LINK GENERATOR
+       * PIN GATE & ORGANIZER SETUP MODAL & LINK GENERATOR
        * =====================================================================
        */
+      function requestOrganizerAccess() {
+        stopReadingAloud();
+        if (isOrganizerUnlocked) {
+          openSetupModal();
+          return;
+        }
+        pinVerifyInput.value = "";
+        pinErrorMsg.classList.add("hidden");
+        pinModal.classList.remove("hidden");
+        setTimeout(() => pinVerifyInput.focus(), 80);
+      }
+
+      async function verifyOrganizerPin() {
+        const entered = pinVerifyInput.value.trim();
+        if (!entered) {
+          pinErrorMsg.textContent = "Please enter the Organizer PIN.";
+          pinErrorMsg.classList.remove("hidden");
+          return;
+        }
+
+        const enteredHash = await sha256Hex(entered);
+        const expectedHash = activeConfig.pinHash || DEFAULT_PIN_HASH;
+
+        if (enteredHash === expectedHash) {
+          isOrganizerUnlocked = true;
+          pinModal.classList.add("hidden");
+          openSetupModal();
+        } else {
+          playErrorBuzz();
+          pinErrorMsg.textContent = "Incorrect PIN. Try again.";
+          pinErrorMsg.classList.remove("hidden");
+          pinVerifyInput.value = "";
+          pinVerifyInput.focus();
+        }
+      }
+
+      submitPinBtn.addEventListener("click", verifyOrganizerPin);
+      pinVerifyInput.addEventListener("keydown", (e) => {
+        if (e.key === "Enter") {
+          e.preventDefault();
+          verifyOrganizerPin();
+        }
+      });
+
+      cancelPinBtn.addEventListener("click", () => {
+        pinModal.classList.add("hidden");
+      });
+
       function openSetupModal() {
         cfgR1.value = activeConfig.riddles[0];
         cfgN1.value = activeConfig.combo[0];
@@ -1618,18 +1995,20 @@
         cfgR3.value = activeConfig.riddles[2];
         cfgN3.value = activeConfig.combo[2];
         cfgSecret.value = activeConfig.secret;
+        cfgNewPin.value = "";
+        pinHashPreviewBox.classList.add("hidden");
         linkOutputBox.classList.add("hidden");
         setupModal.classList.remove("hidden");
       }
 
-      openSetupBtn.addEventListener("click", openSetupModal);
+      openSetupBtn.addEventListener("click", requestOrganizerAccess);
 
       brandTapTarget.addEventListener("click", () => {
         tapCount += 1;
         clearTimeout(tapTimer);
         if (tapCount >= 5) {
           tapCount = 0;
-          openSetupModal();
+          requestOrganizerAccess();
         } else {
           tapTimer = setTimeout(() => { tapCount = 0; }, 1500);
         }
@@ -1637,6 +2016,20 @@
 
       closeSetupBtn.addEventListener("click", () => {
         setupModal.classList.add("hidden");
+      });
+
+      updatePinBtn.addEventListener("click", async () => {
+        const newPin = cfgNewPin.value.trim();
+        if (newPin.length < 4) {
+          pinHashOutput.value = "Enter at least 4 digits for your PIN.";
+          pinHashPreviewBox.classList.remove("hidden");
+          return;
+        }
+        const hashed = await sha256Hex(newPin);
+        activeConfig.pinHash = hashed;
+        saveState({ preset: activeConfig });
+        pinHashOutput.value = hashed;
+        pinHashPreviewBox.classList.remove("hidden");
       });
 
       function readSetupForm() {
@@ -1657,11 +2050,16 @@
             clampNum(cfgN2.value, 9),
             clampNum(cfgN3.value, 24)
           ],
-          secret: (cfgSecret.value.trim() || DEFAULT_CONFIG.secret).toUpperCase()
+          secret: (cfgSecret.value.trim() || DEFAULT_CONFIG.secret).toUpperCase(),
+          pinHash: activeConfig.pinHash || DEFAULT_PIN_HASH
         };
       }
 
-      previewSetupBtn.addEventListener("click", () => {
+      previewSetupBtn.addEventListener("click", async () => {
+        const pendingPin = cfgNewPin.value.trim();
+        if (pendingPin.length >= 4) {
+          activeConfig.pinHash = await sha256Hex(pendingPin);
+        }
         activeConfig = readSetupForm();
         saveState({ preset: activeConfig });
         dialAngleDeg = 0;
@@ -1671,7 +2069,13 @@
         setupModal.classList.add("hidden");
       });
 
-      generateLinkBtn.addEventListener("click", () => {
+      generateLinkBtn.addEventListener("click", async () => {
+        const pendingPin = cfgNewPin.value.trim();
+        if (pendingPin.length >= 4) {
+          activeConfig.pinHash = await sha256Hex(pendingPin);
+          pinHashOutput.value = activeConfig.pinHash;
+          pinHashPreviewBox.classList.remove("hidden");
+        }
         activeConfig = readSetupForm();
         saveState({ preset: activeConfig });
         const encoded = encodeConfig(activeConfig);
@@ -1692,6 +2096,7 @@
       // Initialize App
       loadState();
       syncMuteIcon();
+      syncReadAloudUI();
       updateStepUI();
       updateReadoutUI();
       drawDial();
