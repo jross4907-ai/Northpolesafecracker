@@ -1,0 +1,1701 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>North Pole Safe Cracker</title>
+  <style>
+    :root {
+      --bg-dark: #090d16;
+      --panel-bg: #111827;
+      --panel-border: #263248;
+      --gold: #fbbf24;
+      --gold-dim: #b45309;
+      --crimson: #ef4444;
+      --emerald: #10b981;
+      --steel-light: #e2e8f0;
+      --steel-mid: #64748b;
+      --steel-dark: #1e293b;
+      --text-main: #f8fafc;
+      --text-muted: #94a3b8;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      width: 100%;
+      min-height: 100dvh;
+      overflow-x: hidden;
+      background: radial-gradient(circle at 50% 0%, #1a243b 0%, #090d16 65%, #05070c 100%);
+      color: var(--text-main);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    .mono {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+    }
+
+    .app-shell {
+      width: 100%;
+      max-width: 460px;
+      min-height: 100dvh;
+      margin: 0 auto;
+      padding: 14px 14px 20px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    /* Header */
+    .header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      cursor: pointer;
+      padding: 4px 0;
+    }
+
+    .brand-badge {
+      width: 40px;
+      height: 40px;
+      border-radius: 12px;
+      background: linear-gradient(145deg, #273449, #131b2b);
+      border: 1.5px solid rgba(251, 191, 36, 0.45);
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4), inset 0 1px 1px rgba(255, 255, 255, 0.12);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 20px;
+      flex-shrink: 0;
+    }
+
+    .brand-title {
+      font-size: 16px;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      color: #fff;
+      line-height: 1.15;
+    }
+
+    .brand-sub {
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--gold);
+      margin-top: 2px;
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .icon-btn {
+      width: 44px;
+      height: 44px;
+      border-radius: 12px;
+      background: rgba(30, 41, 59, 0.8);
+      border: 1px solid var(--panel-border);
+      color: var(--steel-light);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: transform 0.12s ease, background 0.15s ease;
+    }
+
+    .icon-btn:active {
+      transform: scale(0.94);
+      background: #334155;
+    }
+
+    /* Tumbler Status Strip */
+    .tumblers-row {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+
+    .tumbler-card {
+      background: rgba(17, 24, 39, 0.85);
+      border: 1.5px solid var(--panel-border);
+      border-radius: 14px;
+      padding: 8px 6px;
+      text-align: center;
+      transition: all 0.25s ease;
+      position: relative;
+    }
+
+    .tumbler-card.active {
+      border-color: var(--gold);
+      background: rgba(30, 41, 59, 0.95);
+      box-shadow: 0 0 16px rgba(251, 191, 36, 0.22);
+    }
+
+    .tumbler-card.solved {
+      border-color: var(--emerald);
+      background: rgba(6, 78, 59, 0.35);
+    }
+
+    .led-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      margin: 0 auto 4px;
+      background: var(--crimson);
+      box-shadow: 0 0 8px rgba(239, 68, 68, 0.7);
+      transition: all 0.25s ease;
+    }
+
+    .tumbler-card.active .led-dot {
+      background: var(--gold);
+      box-shadow: 0 0 10px rgba(251, 191, 36, 0.9);
+    }
+
+    .tumbler-card.solved .led-dot {
+      background: var(--emerald);
+      box-shadow: 0 0 10px rgba(16, 185, 129, 0.95);
+    }
+
+    .tumbler-step {
+      font-size: 10px;
+      font-weight: 800;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+    }
+
+    .tumbler-card.active .tumbler-step {
+      color: var(--gold);
+    }
+
+    .tumbler-card.solved .tumbler-step {
+      color: #6ee7b7;
+    }
+
+    .tumbler-dir {
+      font-size: 12px;
+      font-weight: 800;
+      margin-top: 2px;
+      color: #fff;
+    }
+
+    /* Active Riddle Panel */
+    .riddle-box {
+      background: linear-gradient(180deg, rgba(30, 41, 59, 0.85) 0%, rgba(15, 23, 42, 0.95) 100%);
+      border: 1.5px solid rgba(251, 191, 36, 0.35);
+      border-radius: 16px;
+      padding: 12px 14px;
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.35);
+    }
+
+    .riddle-meta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 5px;
+      gap: 8px;
+    }
+
+    .dir-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      background: rgba(251, 191, 36, 0.16);
+      color: var(--gold);
+      border: 1px solid rgba(251, 191, 36, 0.45);
+    }
+
+    .dir-pill.ccw {
+      background: rgba(56, 189, 248, 0.16);
+      color: #38bdf8;
+      border-color: rgba(56, 189, 248, 0.45);
+    }
+
+    .riddle-count {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--text-muted);
+    }
+
+    .riddle-text {
+      font-size: 14px;
+      font-weight: 600;
+      line-height: 1.38;
+      color: #f1f5f9;
+    }
+
+    /* Dial Stage */
+    .dial-stage {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      padding: 4px 0;
+    }
+
+    .dial-wrapper {
+      position: relative;
+      width: min(76vw, 286px);
+      height: min(76vw, 286px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      touch-action: none;
+    }
+
+    /* Top fixed red indicator triangle */
+    .top-notch {
+      position: absolute;
+      top: -6px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 0;
+      height: 0;
+      border-left: 11px solid transparent;
+      border-right: 11px solid transparent;
+      border-top: 18px solid var(--crimson);
+      filter: drop-shadow(0 2px 6px rgba(239, 68, 68, 0.85));
+      z-index: 20;
+      pointer-events: none;
+    }
+
+    #dial-canvas {
+      width: 100%;
+      height: 100%;
+      border-radius: 50%;
+      cursor: grab;
+      touch-action: none;
+      box-shadow:
+        0 14px 32px rgba(0, 0, 0, 0.65),
+        0 0 0 4px #1e293b,
+        0 0 0 6px rgba(251, 191, 36, 0.25);
+    }
+
+    #dial-canvas:active {
+      cursor: grabbing;
+    }
+
+    /* Digital Readout + Nudge Controls */
+    .controls-bar {
+      width: 100%;
+      display: grid;
+      grid-template-columns: 64px 1fr 64px;
+      align-items: center;
+      gap: 10px;
+      margin-top: 10px;
+    }
+
+    .nudge-btn {
+      height: 48px;
+      border-radius: 14px;
+      background: linear-gradient(180deg, #273449 0%, #172033 100%);
+      border: 1.5px solid #384863;
+      color: #fff;
+      font-size: 16px;
+      font-weight: 800;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 4px 10px rgba(0, 0, 0, 0.35);
+      transition: transform 0.1s ease;
+    }
+
+    .nudge-btn:active {
+      transform: scale(0.93);
+      border-color: var(--gold);
+    }
+
+    .readout-box {
+      height: 48px;
+      border-radius: 14px;
+      background: #060911;
+      border: 1.5px solid #28354d;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      padding: 0 10px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .readout-num {
+      font-size: 24px;
+      font-weight: 800;
+      color: var(--gold);
+      letter-spacing: 0.04em;
+    }
+
+    .readout-dir {
+      font-size: 11px;
+      font-weight: 800;
+      text-transform: uppercase;
+      padding: 2px 7px;
+      border-radius: 6px;
+      background: rgba(148, 163, 184, 0.14);
+      color: var(--text-muted);
+    }
+
+    .readout-dir.cw {
+      background: rgba(251, 191, 36, 0.18);
+      color: var(--gold);
+    }
+
+    .readout-dir.ccw {
+      background: rgba(56, 189, 248, 0.18);
+      color: #38bdf8;
+    }
+
+    /* Auto-lock progress bar inside readout */
+    .hold-progress {
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      height: 3px;
+      width: 0%;
+      background: var(--emerald);
+      transition: width 0.08s linear;
+    }
+
+    /* Feedback Toast Banner */
+    .status-banner {
+      min-height: 22px;
+      text-align: center;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--text-muted);
+      margin-top: 6px;
+      transition: color 0.2s ease;
+    }
+
+    .status-banner.error {
+      color: #fca5a5;
+    }
+
+    .status-banner.success {
+      color: #6ee7b7;
+    }
+
+    /* Primary Lock Action Button */
+    .action-row {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 8px;
+    }
+
+    .lock-btn {
+      min-height: 52px;
+      border-radius: 16px;
+      border: none;
+      background: linear-gradient(135deg, #fbbf24 0%, #d97706 100%);
+      color: #090d16;
+      font-size: 15px;
+      font-weight: 900;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      box-shadow: 0 6px 20px rgba(245, 158, 11, 0.35);
+      transition: transform 0.12s ease, filter 0.15s ease;
+    }
+
+    .lock-btn:active {
+      transform: scale(0.97);
+    }
+
+    .reset-btn {
+      min-height: 52px;
+      padding: 0 14px;
+      border-radius: 16px;
+      background: rgba(30, 41, 59, 0.85);
+      border: 1.5px solid var(--panel-border);
+      color: var(--steel-light);
+      font-size: 12px;
+      font-weight: 800;
+      text-transform: uppercase;
+      cursor: pointer;
+    }
+
+    .reset-btn:active {
+      transform: scale(0.96);
+    }
+
+    /* Shake Animation on Wrong Tumbler */
+    @keyframes vaultShake {
+      0%, 100% { transform: translateX(0); }
+      20% { transform: translateX(-9px); }
+      40% { transform: translateX(9px); }
+      60% { transform: translateX(-6px); }
+      80% { transform: translateX(6px); }
+    }
+
+    .shake {
+      animation: vaultShake 0.42s ease-in-out;
+    }
+
+    /* Modals */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(3, 6, 12, 0.86);
+      backdrop-filter: blur(6px);
+      -webkit-backdrop-filter: blur(6px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 100;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    .modal-card {
+      width: 100%;
+      max-width: 420px;
+      max-height: 90dvh;
+      overflow-y: auto;
+      background: linear-gradient(180deg, #162033 0%, #0c1220 100%);
+      border: 2px solid var(--gold);
+      border-radius: 24px;
+      padding: 20px 18px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.75), 0 0 35px rgba(251, 191, 36, 0.25);
+    }
+
+    /* Vault Door Swing Reveal */
+    @keyframes vaultSwing {
+      0% { transform: scale(0.86) rotateY(-28deg); opacity: 0; }
+      100% { transform: scale(1) rotateY(0deg); opacity: 1; }
+    }
+
+    .vault-reveal {
+      animation: vaultSwing 0.55s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    .win-badge {
+      display: inline-block;
+      padding: 5px 12px;
+      border-radius: 999px;
+      background: rgba(16, 185, 129, 0.2);
+      border: 1px solid rgba(16, 185, 129, 0.5);
+      color: #6ee7b7;
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      margin-bottom: 10px;
+    }
+
+    .secret-box {
+      background: #050811;
+      border: 2px dashed var(--gold);
+      border-radius: 16px;
+      padding: 16px 12px;
+      margin: 14px 0;
+      text-align: center;
+    }
+
+    .secret-label {
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      margin-bottom: 6px;
+    }
+
+    .secret-word {
+      font-size: 28px;
+      font-weight: 900;
+      letter-spacing: 0.1em;
+      color: var(--gold);
+      word-break: break-all;
+      user-select: all;
+      -webkit-user-select: all;
+    }
+
+    .copy-big-btn {
+      width: 100%;
+      min-height: 54px;
+      border-radius: 16px;
+      border: none;
+      background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+      color: #04130d;
+      font-size: 16px;
+      font-weight: 900;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      box-shadow: 0 8px 22px rgba(16, 185, 129, 0.35);
+    }
+
+    .copy-big-btn:active {
+      transform: scale(0.98);
+    }
+
+    .secondary-close-btn {
+      width: 100%;
+      min-height: 44px;
+      margin-top: 10px;
+      border-radius: 12px;
+      background: transparent;
+      border: 1px solid #334155;
+      color: var(--text-muted);
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    /* Setup Form */
+    .form-group {
+      margin-bottom: 12px;
+    }
+
+    .form-label {
+      display: block;
+      font-size: 11px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: #cbd5e1;
+      margin-bottom: 5px;
+    }
+
+    .riddle-input-row {
+      display: grid;
+      grid-template-columns: 1fr 74px;
+      gap: 8px;
+    }
+
+    .text-input {
+      width: 100%;
+      min-height: 44px;
+      border-radius: 12px;
+      background: #070b14;
+      border: 1.5px solid #2d3b55;
+      color: #fff;
+      padding: 8px 11px;
+      font-size: 13px;
+      outline: none;
+    }
+
+    .text-input:focus {
+      border-color: var(--gold);
+    }
+
+    .num-input {
+      text-align: center;
+      font-weight: 800;
+      font-size: 16px;
+      color: var(--gold);
+    }
+
+    .setup-actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-top: 14px;
+    }
+
+    .btn-gold {
+      min-height: 48px;
+      border-radius: 12px;
+      border: none;
+      background: var(--gold);
+      color: #090d16;
+      font-size: 13px;
+      font-weight: 900;
+      cursor: pointer;
+      padding: 0 10px;
+    }
+
+    .btn-slate {
+      min-height: 48px;
+      border-radius: 12px;
+      background: #1e293b;
+      border: 1px solid #3b4c6b;
+      color: #fff;
+      font-size: 13px;
+      font-weight: 800;
+      cursor: pointer;
+      padding: 0 10px;
+    }
+
+    .link-output-box {
+      margin-top: 12px;
+      padding: 10px;
+      border-radius: 12px;
+      background: #060911;
+      border: 1px solid rgba(16, 185, 129, 0.45);
+    }
+
+    @media (max-width: 350px) {
+      .brand-title { font-size: 14px; }
+      .riddle-text { font-size: 13px; }
+      .secret-word { font-size: 22px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell" id="app-shell">
+    <!-- Top Header -->
+    <header class="header">
+      <div class="brand" id="brand-tap-target" title="North Pole Safe Cracker">
+        <div class="brand-badge">🔐</div>
+        <div>
+          <h1 class="brand-title">NORTH POLE SAFE CRACKER</h1>
+          <div class="brand-sub">Vault Security Terminal</div>
+        </div>
+      </div>
+
+      <div class="header-actions">
+        <button type="button" class="icon-btn" id="mute-btn" aria-label="Toggle Sound" title="Sound On/Off">
+          🔊
+        </button>
+        <button type="button" class="icon-btn" id="open-setup-btn" aria-label="Organizer Setup" title="Organizer Setup">
+          ⚙️
+        </button>
+      </div>
+    </header>
+
+    <!-- 3 Tumbler Status Tabs -->
+    <section class="tumblers-row" aria-label="Combination Steps">
+      <div class="tumbler-card active" id="tab-0">
+        <div class="led-dot"></div>
+        <div class="tumbler-step">Tumbler 1</div>
+        <div class="tumbler-dir">RIGHT ↻</div>
+      </div>
+      <div class="tumbler-card" id="tab-1">
+        <div class="led-dot"></div>
+        <div class="tumbler-step">Tumbler 2</div>
+        <div class="tumbler-dir">LEFT ↺</div>
+      </div>
+      <div class="tumbler-card" id="tab-2">
+        <div class="led-dot"></div>
+        <div class="tumbler-step">Tumbler 3</div>
+        <div class="tumbler-dir">RIGHT ↻</div>
+      </div>
+    </section>
+
+    <!-- Current Riddle Clue Card -->
+    <section class="riddle-box" id="riddle-box">
+      <div class="riddle-meta">
+        <span class="dir-pill" id="riddle-dir-pill">↻ Spin Right (Clockwise)</span>
+        <span class="riddle-count" id="riddle-step-label">Clue 1 of 3</span>
+      </div>
+      <p class="riddle-text" id="riddle-text">
+        Turtledoves + Golden Rings + French Hens
+      </p>
+    </section>
+
+    <!-- Rotary Combination Dial -->
+    <section class="dial-stage">
+      <div class="dial-wrapper" id="dial-wrapper">
+        <div class="top-notch"></div>
+        <canvas id="dial-canvas" width="560" height="560" aria-label="Combination Lock Dial"></canvas>
+      </div>
+
+      <div class="controls-bar">
+        <button type="button" class="nudge-btn" id="nudge-left-btn" aria-label="Turn Left One Tick">↺ -1</button>
+        <div class="readout-box">
+          <span class="readout-num mono" id="current-num-display">00</span>
+          <span class="readout-dir" id="spin-dir-display">READY</span>
+          <div class="hold-progress" id="hold-progress"></div>
+        </div>
+        <button type="button" class="nudge-btn" id="nudge-right-btn" aria-label="Turn Right One Tick">+1 ↻</button>
+      </div>
+
+      <div class="status-banner" id="status-banner">
+        Spin dial right (clockwise) to the 1st riddle answer
+      </div>
+    </section>
+
+    <!-- Primary Lock Tumbler & Reset Controls -->
+    <section class="action-row">
+      <button type="button" class="lock-btn" id="lock-tumbler-btn">
+        <span>🔑</span>
+        <span id="lock-btn-text">Lock Tumbler 1</span>
+      </button>
+      <button type="button" class="reset-btn" id="reset-dial-btn" title="Reset Combination">
+        Reset
+      </button>
+    </section>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- VAULT UNLOCKED CELEBRATION MODAL                                      -->
+  <!-- ===================================================================== -->
+  <div class="modal-backdrop hidden" id="win-modal" role="dialog" aria-modal="true" aria-labelledby="win-title">
+    <div class="modal-card vault-reveal" style="text-align: center;">
+      <div class="win-badge">🎄 Vault Door Unlocked</div>
+      <h2 id="win-title" style="font-size: 22px; font-weight: 900; color: #fff; margin-bottom: 6px;">
+        NORTH POLE SAFE CRACKED!
+      </h2>
+      <p style="font-size: 13px; color: #cbd5e1; line-height: 1.4;">
+        All 3 tumblers clicked open! Copy the secret word below and paste it into your Goosechase mission.
+      </p>
+
+      <div class="secret-box">
+        <div class="secret-label">Secret Goosechase Passphrase</div>
+        <div class="secret-word mono" id="secret-word-output">JINGLEVAULT</div>
+      </div>
+
+      <button type="button" class="copy-big-btn" id="copy-secret-btn">
+        <span id="copy-secret-icon">📋</span>
+        <span id="copy-secret-text">Copy Secret Word</span>
+      </button>
+
+      <button type="button" class="secondary-close-btn" id="close-win-btn">
+        Back to Safe Dial
+      </button>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- ORGANIZER SETUP & LINK GENERATOR MODAL                                -->
+  <!-- ===================================================================== -->
+  <div class="modal-backdrop hidden" id="setup-modal" role="dialog" aria-modal="true" aria-labelledby="setup-title">
+    <div class="modal-card" style="border-color: #475569;">
+      <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px;">
+        <div>
+          <h2 id="setup-title" style="font-size: 17px; font-weight: 900; color: #fff;">
+            🎅 Organizer Safe Setup
+          </h2>
+          <p style="font-size: 11px; color: #94a3b8;">
+            Customize riddles, numbers (0–39), and secret word
+          </p>
+        </div>
+        <button type="button" class="icon-btn" id="close-setup-btn" aria-label="Close Setup">✕</button>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label" for="cfg-r1">Step 1 Riddle (Spin Right ↻) & Number (0–39)</label>
+        <div class="riddle-input-row">
+          <input type="text" id="cfg-r1" class="text-input" placeholder="Riddle 1 text" />
+          <input type="number" id="cfg-n1" class="text-input num-input mono" min="0" max="39" />
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label" for="cfg-r2">Step 2 Riddle (Spin Left ↺) & Number (0–39)</label>
+        <div class="riddle-input-row">
+          <input type="text" id="cfg-r2" class="text-input" placeholder="Riddle 2 text" />
+          <input type="number" id="cfg-n2" class="text-input num-input mono" min="0" max="39" />
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label" for="cfg-r3">Step 3 Riddle (Spin Right ↻) & Number (0–39)</label>
+        <div class="riddle-input-row">
+          <input type="text" id="cfg-r3" class="text-input" placeholder="Riddle 3 text" />
+          <input type="number" id="cfg-n3" class="text-input num-input mono" min="0" max="39" />
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label" for="cfg-secret">Secret Goosechase Passphrase</label>
+        <input type="text" id="cfg-secret" class="text-input mono" style="text-transform: uppercase; color: #fbbf24; font-weight: 800;" placeholder="JINGLEVAULT" />
+      </div>
+
+      <div class="setup-actions">
+        <button type="button" class="btn-slate" id="preview-setup-btn">Apply & Test</button>
+        <button type="button" class="btn-gold" id="generate-link-btn">Generate Mission Link</button>
+      </div>
+
+      <div class="link-output-box hidden" id="link-output-box">
+        <div style="font-size: 11px; font-weight: 800; color: #6ee7b7; margin-bottom: 6px;">
+          ✅ Encoded Goosechase Link (Hidden Answer):
+        </div>
+        <input type="text" id="share-url-field" class="text-input mono" style="font-size: 11px; min-height: 38px; margin-bottom: 8px;" readonly />
+        <button type="button" class="copy-big-btn" style="min-height: 44px; font-size: 13px;" id="copy-link-btn">
+          Copy Link for Goosechase
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      "use strict";
+
+      /**
+       * =====================================================================
+       * CORE DATA & DEFAULT PUZZLE CONFIGURATION
+       * =====================================================================
+       */
+      const STORAGE_KEY = "jrg_north_pole_safe_v1_state";
+      const TOTAL_TICKS = 40; // Numbers 0 through 39
+      const DEG_PER_TICK = 360 / TOTAL_TICKS; // 9 degrees per tick
+
+      const DEFAULT_CONFIG = {
+        riddles: [
+          "Turtledoves + Golden Rings + French Hens",
+          "Total Reindeer pulling Santa’s sleigh (including Rudolph)",
+          "Total Ghosts in A Christmas Carol × Geese a-Laying"
+        ],
+        combo: [10, 9, 24],
+        secret: "JINGLEVAULT"
+      };
+
+      // Step directions: +1 = Clockwise (Right), -1 = Counter-Clockwise (Left)
+      const STEP_DIRECTIONS = [1, -1, 1];
+
+      let activeConfig = JSON.parse(JSON.stringify(DEFAULT_CONFIG));
+      let currentStep = 0; // 0, 1, 2
+      let dialAngleDeg = 0; // Continuous rotation angle in degrees
+      let currentNumber = 0; // 0..39 under the top red notch
+      let lastDirection = 0; // +1 for CW (Right), -1 for CCW (Left), 0 for none
+      let hasMovedInStep = false;
+      let isMuted = false;
+      let isSolved = false;
+
+      // Drag tracking
+      let isDragging = false;
+      let lastPointerAngle = 0;
+      let autoLockTimer = null;
+      let autoLockAnimFrame = null;
+      let autoLockStartTime = 0;
+      const AUTO_LOCK_DELAY_MS = 1100;
+
+      // Secret 5-tap title counter
+      let tapCount = 0;
+      let tapTimer = null;
+
+      // Web Audio API Context (lazy initialized on user interaction)
+      let audioCtx = null;
+
+      // DOM References
+      const canvas = document.getElementById("dial-canvas");
+      const ctx = canvas.getContext("2d");
+      const dialWrapper = document.getElementById("dial-wrapper");
+      const currentNumDisplay = document.getElementById("current-num-display");
+      const spinDirDisplay = document.getElementById("spin-dir-display");
+      const holdProgress = document.getElementById("hold-progress");
+      const statusBanner = document.getElementById("status-banner");
+      const riddleDirPill = document.getElementById("riddle-dir-pill");
+      const riddleStepLabel = document.getElementById("riddle-step-label");
+      const riddleText = document.getElementById("riddle-text");
+      const lockTumblerBtn = document.getElementById("lock-tumbler-btn");
+      const lockBtnText = document.getElementById("lock-btn-text");
+      const resetDialBtn = document.getElementById("reset-dial-btn");
+      const nudgeLeftBtn = document.getElementById("nudge-left-btn");
+      const nudgeRightBtn = document.getElementById("nudge-right-btn");
+      const muteBtn = document.getElementById("mute-btn");
+      const openSetupBtn = document.getElementById("open-setup-btn");
+      const brandTapTarget = document.getElementById("brand-tap-target");
+
+      // Modals
+      const winModal = document.getElementById("win-modal");
+      const secretWordOutput = document.getElementById("secret-word-output");
+      const copySecretBtn = document.getElementById("copy-secret-btn");
+      const copySecretIcon = document.getElementById("copy-secret-icon");
+      const copySecretText = document.getElementById("copy-secret-text");
+      const closeWinBtn = document.getElementById("close-win-btn");
+
+      const setupModal = document.getElementById("setup-modal");
+      const closeSetupBtn = document.getElementById("close-setup-btn");
+      const cfgR1 = document.getElementById("cfg-r1");
+      const cfgN1 = document.getElementById("cfg-n1");
+      const cfgR2 = document.getElementById("cfg-r2");
+      const cfgN2 = document.getElementById("cfg-n2");
+      const cfgR3 = document.getElementById("cfg-r3");
+      const cfgN3 = document.getElementById("cfg-n3");
+      const cfgSecret = document.getElementById("cfg-secret");
+      const previewSetupBtn = document.getElementById("preview-setup-btn");
+      const generateLinkBtn = document.getElementById("generate-link-btn");
+      const linkOutputBox = document.getElementById("link-output-box");
+      const shareUrlField = document.getElementById("share-url-field");
+      const copyLinkBtn = document.getElementById("copy-link-btn");
+
+      /**
+       * =====================================================================
+       * BASE64 ENCODING / DECODING & LOCAL STORAGE STATE
+       * =====================================================================
+       */
+      function encodeConfig(cfg) {
+        const payload = {
+          r: cfg.riddles,
+          n: cfg.combo,
+          s: cfg.secret
+        };
+        const json = JSON.stringify(payload);
+        const bytes = new TextEncoder().encode(json);
+        let binary = "";
+        for (let i = 0; i < bytes.length; i++) {
+          binary += String.fromCharCode(bytes[i]);
+        }
+        return btoa(binary).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+      }
+
+      function decodeConfig(encoded) {
+        try {
+          let b64 = encoded.replace(/-/g, "+").replace(/_/g, "/");
+          while (b64.length % 4) b64 += "=";
+          const binary = atob(b64);
+          const bytes = new Uint8Array(binary.length);
+          for (let i = 0; i < binary.length; i++) {
+            bytes[i] = binary.charCodeAt(i);
+          }
+          const parsed = JSON.parse(new TextDecoder().decode(bytes));
+          if (
+            parsed &&
+            Array.isArray(parsed.r) && parsed.r.length === 3 &&
+            Array.isArray(parsed.n) && parsed.n.length === 3 &&
+            typeof parsed.s === "string"
+          ) {
+            return {
+              riddles: parsed.r.map((x) => String(x)),
+              combo: parsed.n.map((x) => ((parseInt(x, 10) % 40) + 40) % 40),
+              secret: String(parsed.s).trim().toUpperCase() || DEFAULT_CONFIG.secret
+            };
+          }
+        } catch (e) {
+          // Invalid Base64 payload; fall back cleanly
+        }
+        return null;
+      }
+
+      function loadState() {
+        const params = new URLSearchParams(window.location.search);
+        const cParam = params.get("c");
+
+        if (cParam) {
+          const decoded = decodeConfig(cParam);
+          if (decoded) {
+            activeConfig = decoded;
+            return;
+          }
+        }
+
+        // Load saved organizer preset or mute state from localStorage
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (raw) {
+            const saved = JSON.parse(raw);
+            if (saved && saved.preset && Array.isArray(saved.preset.combo)) {
+              activeConfig = {
+                riddles: saved.preset.riddles || DEFAULT_CONFIG.riddles,
+                combo: saved.preset.combo.map((n) => ((parseInt(n, 10) % 40) + 40) % 40),
+                secret: saved.preset.secret || DEFAULT_CONFIG.secret
+              };
+            }
+            if (typeof saved.isMuted === "boolean") {
+              isMuted = saved.isMuted;
+            }
+          }
+        } catch (err) {
+          // Ignore storage errors in sandboxed iframes
+        }
+      }
+
+      function saveState(extra = {}) {
+        try {
+          let existing = {};
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (raw) existing = JSON.parse(raw) || {};
+          const next = Object.assign({}, existing, { isMuted }, extra);
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
+        } catch (err) {
+          // Ignore storage errors
+        }
+      }
+
+      /**
+       * =====================================================================
+       * WEB AUDIO API SYNTHESIZED MECHANICAL SAFE SOUNDS
+       * =====================================================================
+       */
+      function ensureAudio() {
+        if (isMuted) return null;
+        if (!audioCtx) {
+          const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+          if (AudioContextClass) {
+            audioCtx = new AudioContextClass();
+          }
+        }
+        if (audioCtx && audioCtx.state === "suspended") {
+          audioCtx.resume().catch(() => {});
+        }
+        return audioCtx;
+      }
+
+      function playTickSound() {
+        const ctxAudio = ensureAudio();
+        if (!ctxAudio) return;
+
+        const now = ctxAudio.currentTime;
+        const osc = ctxAudio.createOscillator();
+        const gain = ctxAudio.createGain();
+
+        osc.type = "triangle";
+        osc.frequency.setValueAtTime(1150, now);
+        osc.frequency.exponentialRampToValueAtTime(280, now + 0.028);
+
+        gain.gain.setValueAtTime(0.16, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.03);
+
+        osc.connect(gain);
+        gain.connect(ctxAudio.destination);
+
+        osc.start(now);
+        osc.stop(now + 0.032);
+      }
+
+      function playClunkSound() {
+        const ctxAudio = ensureAudio();
+        if (!ctxAudio) return;
+
+        const now = ctxAudio.currentTime;
+        const osc = ctxAudio.createOscillator();
+        const gain = ctxAudio.createGain();
+
+        osc.type = "sine";
+        osc.frequency.setValueAtTime(220, now);
+        osc.frequency.exponentialRampToValueAtTime(65, now + 0.14);
+
+        gain.gain.setValueAtTime(0.45, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.16);
+
+        osc.connect(gain);
+        gain.connect(ctxAudio.destination);
+
+        osc.start(now);
+        osc.stop(now + 0.17);
+      }
+
+      function playErrorBuzz() {
+        const ctxAudio = ensureAudio();
+        if (!ctxAudio) return;
+
+        const now = ctxAudio.currentTime;
+        const osc = ctxAudio.createOscillator();
+        const gain = ctxAudio.createGain();
+
+        osc.type = "sawtooth";
+        osc.frequency.setValueAtTime(140, now);
+        osc.frequency.linearRampToValueAtTime(95, now + 0.24);
+
+        gain.gain.setValueAtTime(0.22, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.26);
+
+        osc.connect(gain);
+        gain.connect(ctxAudio.destination);
+
+        osc.start(now);
+        osc.stop(now + 0.27);
+      }
+
+      function playUnlockChime() {
+        const ctxAudio = ensureAudio();
+        if (!ctxAudio) return;
+
+        const notes = [523.25, 659.25, 783.99, 1046.5]; // C5, E5, G5, C6
+        notes.forEach((freq, idx) => {
+          const start = ctxAudio.currentTime + idx * 0.09;
+          const osc = ctxAudio.createOscillator();
+          const gain = ctxAudio.createGain();
+
+          osc.type = "triangle";
+          osc.frequency.setValueAtTime(freq, start);
+
+          gain.gain.setValueAtTime(0.001, start);
+          gain.gain.linearRampToValueAtTime(0.24, start + 0.02);
+          gain.gain.exponentialRampToValueAtTime(0.001, start + 0.42);
+
+          osc.connect(gain);
+          gain.connect(ctxAudio.destination);
+
+          osc.start(start);
+          osc.stop(start + 0.44);
+        });
+      }
+
+      /**
+       * =====================================================================
+       * CANVAS ROTARY COMBINATION DIAL RENDERING
+       * =====================================================================
+       */
+      function drawDial() {
+        const w = canvas.width;
+        const h = canvas.height;
+        const cx = w / 2;
+        const cy = h / 2;
+        const outerR = w * 0.485;
+
+        ctx.clearRect(0, 0, w, h);
+
+        // Outer metallic bezel ring
+        const bezelGrad = ctx.createLinearGradient(0, 0, w, h);
+        bezelGrad.addColorStop(0, "#475569");
+        bezelGrad.addColorStop(0.5, "#1e293b");
+        bezelGrad.addColorStop(1, "#0f172a");
+
+        ctx.beginPath();
+        ctx.arc(cx, cy, outerR, 0, Math.PI * 2);
+        ctx.fillStyle = bezelGrad;
+        ctx.fill();
+
+        // Gold trim ring
+        ctx.beginPath();
+        ctx.arc(cx, cy, outerR * 0.94, 0, Math.PI * 2);
+        ctx.strokeStyle = "rgba(251, 191, 36, 0.55)";
+        ctx.lineWidth = 3;
+        ctx.stroke();
+
+        // Rotating Dial Face
+        ctx.save();
+        ctx.translate(cx, cy);
+        ctx.rotate((dialAngleDeg * Math.PI) / 180);
+
+        // Brushed dark steel inner face
+        const faceGrad = ctx.createRadialGradient(-30, -30, 15, 0, 0, outerR * 0.92);
+        faceGrad.addColorStop(0, "#334155");
+        faceGrad.addColorStop(0.65, "#111827");
+        faceGrad.addColorStop(1, "#090d16");
+
+        ctx.beginPath();
+        ctx.arc(0, 0, outerR * 0.92, 0, Math.PI * 2);
+        ctx.fillStyle = faceGrad;
+        ctx.fill();
+
+        // Draw 40 tick marks & numbers around perimeter
+        for (let i = 0; i < TOTAL_TICKS; i++) {
+          // Number `i` sits at -i * 9 degrees so rotating dial clockwise (+deg)
+          // brings 39, 38, 37... under the top red notch, matching real Safe locks!
+          const angleRad = ((-i * DEG_PER_TICK - 90) * Math.PI) / 180;
+          const isMajor = i % 5 === 0;
+
+          const tickOuter = outerR * 0.90;
+          const tickInner = isMajor ? outerR * 0.77 : outerR * 0.83;
+
+          ctx.beginPath();
+          ctx.moveTo(Math.cos(angleRad) * tickInner, Math.sin(angleRad) * tickInner);
+          ctx.lineTo(Math.cos(angleRad) * tickOuter, Math.sin(angleRad) * tickOuter);
+          ctx.strokeStyle = i === 0 ? "#ef4444" : isMajor ? "#fbbf24" : "rgba(226, 232, 240, 0.55)";
+          ctx.lineWidth = isMajor ? 4 : 2;
+          ctx.stroke();
+
+          if (isMajor) {
+            const textR = outerR * 0.65;
+            const tx = Math.cos(angleRad) * textR;
+            const ty = Math.sin(angleRad) * textR;
+
+            ctx.save();
+            ctx.translate(tx, ty);
+            ctx.rotate(angleRad + Math.PI / 2);
+            ctx.font = "800 24px ui-monospace, SFMono-Regular, Menlo, sans-serif";
+            ctx.fillStyle = i === 0 ? "#fca5a5" : "#f8fafc";
+            ctx.textAlign = "center";
+            ctx.textBaseline = "middle";
+            ctx.fillText(String(i), 0, 0);
+            ctx.restore();
+          }
+        }
+
+        // Center heavy metallic grip knob
+        const knobR = outerR * 0.42;
+        const knobGrad = ctx.createLinearGradient(-knobR, -knobR, knobR, knobR);
+        knobGrad.addColorStop(0, "#64748b");
+        knobGrad.addColorStop(0.45, "#1e293b");
+        knobGrad.addColorStop(1, "#090d16");
+
+        ctx.beginPath();
+        ctx.arc(0, 0, knobR, 0, Math.PI * 2);
+        ctx.fillStyle = knobGrad;
+        ctx.fill();
+        ctx.lineWidth = 4;
+        ctx.strokeStyle = "#fbbf24";
+        ctx.stroke();
+
+        // Grip ridges on center knob
+        for (let g = 0; g < 12; g++) {
+          const gAng = (g * 30 * Math.PI) / 180;
+          ctx.beginPath();
+          ctx.moveTo(Math.cos(gAng) * (knobR * 0.72), Math.sin(gAng) * (knobR * 0.72));
+          ctx.lineTo(Math.cos(gAng) * (knobR * 0.92), Math.sin(gAng) * (knobR * 0.92));
+          ctx.strokeStyle = "rgba(255, 255, 255, 0.16)";
+          ctx.lineWidth = 3;
+          ctx.stroke();
+        }
+
+        // Center snowflake / emblem on knob
+        ctx.font = "34px sans-serif";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText("❄️", 0, 2);
+
+        ctx.restore();
+      }
+
+      /**
+       * =====================================================================
+       * DIAL ROTATION, DIRECTION TRACKING & AUTO-LOCK LOGIC
+       * =====================================================================
+       */
+      function angleToNumber(deg) {
+        // Normalize angle to [0, 360)
+        const norm = ((deg % 360) + 360) % 360;
+        const num = Math.round(norm / DEG_PER_TICK) % TOTAL_TICKS;
+        return num;
+      }
+
+      function clearAutoLock() {
+        if (autoLockTimer) {
+          clearTimeout(autoLockTimer);
+          autoLockTimer = null;
+        }
+        if (autoLockAnimFrame) {
+          cancelAnimationFrame(autoLockAnimFrame);
+          autoLockAnimFrame = null;
+        }
+        holdProgress.style.width = "0%";
+      }
+
+      function scheduleAutoLockCheck() {
+        clearAutoLock();
+
+        const expectedDir = STEP_DIRECTIONS[currentStep];
+        const expectedNum = activeConfig.combo[currentStep];
+
+        // Only arm auto-lock if player spun in the right direction and landed on target number
+        if (hasMovedInStep && lastDirection === expectedDir && currentNumber === expectedNum) {
+          autoLockStartTime = performance.now();
+
+          const animateBar = (now) => {
+            const elapsed = now - autoLockStartTime;
+            const pct = Math.min(100, (elapsed / AUTO_LOCK_DELAY_MS) * 100);
+            holdProgress.style.width = pct + "%";
+            if (pct < 100) {
+              autoLockAnimFrame = requestAnimationFrame(animateBar);
+            }
+          };
+          autoLockAnimFrame = requestAnimationFrame(animateBar);
+
+          autoLockTimer = setTimeout(() => {
+            holdProgress.style.width = "0%";
+            attemptLockTumbler();
+          }, AUTO_LOCK_DELAY_MS);
+        }
+      }
+
+      function applyDeltaDegrees(deltaDeg) {
+        if (deltaDeg === 0) return;
+
+        dialAngleDeg += deltaDeg;
+        const dir = deltaDeg > 0 ? 1 : -1;
+        lastDirection = dir;
+        hasMovedInStep = true;
+
+        const nextNum = angleToNumber(dialAngleDeg);
+        if (nextNum !== currentNumber) {
+          currentNumber = nextNum;
+          playTickSound();
+          if (navigator.vibrate) {
+            try { navigator.vibrate(10); } catch (e) {}
+          }
+        }
+
+        updateReadoutUI();
+        drawDial();
+        scheduleAutoLockCheck();
+      }
+
+      function updateReadoutUI() {
+        currentNumDisplay.textContent = String(currentNumber).padStart(2, "0");
+
+        if (!hasMovedInStep || lastDirection === 0) {
+          spinDirDisplay.textContent = "READY";
+          spinDirDisplay.className = "readout-dir";
+        } else if (lastDirection === 1) {
+          spinDirDisplay.textContent = "RIGHT ↻";
+          spinDirDisplay.className = "readout-dir cw";
+        } else {
+          spinDirDisplay.textContent = "LEFT ↺";
+          spinDirDisplay.className = "readout-dir ccw";
+        }
+      }
+
+      function updateStepUI() {
+        for (let i = 0; i < 3; i++) {
+          const tab = document.getElementById("tab-" + i);
+          tab.classList.remove("active", "solved");
+          if (i < currentStep || isSolved) {
+            tab.classList.add("solved");
+          } else if (i === currentStep) {
+            tab.classList.add("active");
+          }
+        }
+
+        const stepIdx = Math.min(currentStep, 2);
+        const dir = STEP_DIRECTIONS[stepIdx];
+
+        if (dir === 1) {
+          riddleDirPill.textContent = "↻ Spin Right (Clockwise)";
+          riddleDirPill.className = "dir-pill";
+        } else {
+          riddleDirPill.textContent = "↺ Spin Left (Counter-Clockwise)";
+          riddleDirPill.className = "dir-pill ccw";
+        }
+
+        riddleStepLabel.textContent = `Clue ${stepIdx + 1} of 3`;
+        riddleText.textContent = activeConfig.riddles[stepIdx];
+        lockBtnText.textContent = isSolved ? "View Secret Word" : `Lock Tumbler ${stepIdx + 1}`;
+      }
+
+      function setBanner(msg, type = "") {
+        statusBanner.textContent = msg;
+        statusBanner.className = "status-banner" + (type ? " " + type : "");
+      }
+
+      function resetCombination(reasonMsg) {
+        clearAutoLock();
+        currentStep = 0;
+        isSolved = false;
+        hasMovedInStep = false;
+        lastDirection = 0;
+        updateStepUI();
+        updateReadoutUI();
+
+        if (reasonMsg) {
+          playErrorBuzz();
+          if (navigator.vibrate) {
+            try { navigator.vibrate([40, 40, 80]); } catch (e) {}
+          }
+          dialWrapper.classList.remove("shake");
+          void dialWrapper.offsetWidth; // trigger reflow
+          dialWrapper.classList.add("shake");
+          setBanner(reasonMsg, "error");
+        } else {
+          setBanner("Spin dial right (clockwise) to the 1st riddle answer");
+        }
+      }
+
+      function attemptLockTumbler() {
+        clearAutoLock();
+
+        if (isSolved) {
+          showWinModal();
+          return;
+        }
+
+        const expectedDir = STEP_DIRECTIONS[currentStep];
+        const expectedNum = activeConfig.combo[currentStep];
+
+        if (!hasMovedInStep) {
+          setBanner(
+            `Turn the dial ${expectedDir === 1 ? "RIGHT ↻" : "LEFT ↺"} first!`,
+            "error"
+          );
+          return;
+        }
+
+        if (lastDirection !== expectedDir) {
+          const dirName = expectedDir === 1 ? "RIGHT (clockwise)" : "LEFT (counter-clockwise)";
+          resetCombination(`Wrong direction! Must spin ${dirName}. Resetting...`);
+          return;
+        }
+
+        if (currentNumber !== expectedNum) {
+          resetCombination(`Wrong tumbler (#${currentNumber})! Resetting dial...`);
+          return;
+        }
+
+        // Correct tumbler!
+        playClunkSound();
+        if (navigator.vibrate) {
+          try { navigator.vibrate([25, 30, 40]); } catch (e) {}
+        }
+
+        if (currentStep < 2) {
+          currentStep += 1;
+          hasMovedInStep = false;
+          lastDirection = 0;
+          updateStepUI();
+          updateReadoutUI();
+
+          const nextDirText = STEP_DIRECTIONS[currentStep] === 1 ? "RIGHT ↻" : "LEFT ↺";
+          setBanner(`Tumbler ${currentStep} locked! Now spin ${nextDirText} for Clue ${currentStep + 1}.`, "success");
+        } else {
+          // All 3 tumblers unlocked!
+          isSolved = true;
+          updateStepUI();
+          saveState({ solvedAt: Date.now() });
+          setBanner("🎉 VAULT UNLOCKED! All 3 tumblers cleared!", "success");
+          playUnlockChime();
+          if (navigator.vibrate) {
+            try { navigator.vibrate([60, 40, 60, 40, 140]); } catch (e) {}
+          }
+          setTimeout(showWinModal, 320);
+        }
+      }
+
+      function showWinModal() {
+        secretWordOutput.textContent = activeConfig.secret;
+        winModal.classList.remove("hidden");
+      }
+
+      /**
+       * =====================================================================
+       * POINTER / TOUCH DRAG HANDLERS FOR SMOOTH ROTATION
+       * =====================================================================
+       */
+      function getPointerAngleDeg(clientX, clientY) {
+        const rect = canvas.getBoundingClientRect();
+        const centerX = rect.left + rect.width / 2;
+        const centerY = rect.top + rect.height / 2;
+        const rad = Math.atan2(clientY - centerY, clientX - centerX);
+        return (rad * 180) / Math.PI;
+      }
+
+      canvas.addEventListener("pointerdown", (e) => {
+        e.preventDefault();
+        ensureAudio();
+        clearAutoLock();
+        isDragging = true;
+        lastPointerAngle = getPointerAngleDeg(e.clientX, e.clientY);
+        if (canvas.setPointerCapture) {
+          try { canvas.setPointerCapture(e.pointerId); } catch (err) {}
+        }
+      });
+
+      canvas.addEventListener("pointermove", (e) => {
+        if (!isDragging) return;
+        e.preventDefault();
+        const currentPointerAngle = getPointerAngleDeg(e.clientX, e.clientY);
+        let delta = currentPointerAngle - lastPointerAngle;
+
+        // Handle -180 / +180 wrap-around seamlessly
+        if (delta > 180) delta -= 360;
+        if (delta < -180) delta += 360;
+
+        lastPointerAngle = currentPointerAngle;
+        applyDeltaDegrees(delta);
+      });
+
+      function endDrag(e) {
+        if (!isDragging) return;
+        isDragging = false;
+        // Snap lightly to nearest tick for crisp mechanical alignment
+        dialAngleDeg = Math.round(dialAngleDeg / DEG_PER_TICK) * DEG_PER_TICK;
+        currentNumber = angleToNumber(dialAngleDeg);
+        updateReadoutUI();
+        drawDial();
+        scheduleAutoLockCheck();
+      }
+
+      canvas.addEventListener("pointerup", endDrag);
+      canvas.addEventListener("pointercancel", endDrag);
+
+      // Fine-tune +/- 1 nudge buttons
+      nudgeLeftBtn.addEventListener("click", () => {
+        ensureAudio();
+        dialAngleDeg = Math.round(dialAngleDeg / DEG_PER_TICK) * DEG_PER_TICK;
+        applyDeltaDegrees(-DEG_PER_TICK);
+      });
+
+      nudgeRightBtn.addEventListener("click", () => {
+        ensureAudio();
+        dialAngleDeg = Math.round(dialAngleDeg / DEG_PER_TICK) * DEG_PER_TICK;
+        applyDeltaDegrees(DEG_PER_TICK);
+      });
+
+      // Lock & Reset buttons
+      lockTumblerBtn.addEventListener("click", () => {
+        ensureAudio();
+        attemptLockTumbler();
+      });
+
+      resetDialBtn.addEventListener("click", () => {
+        ensureAudio();
+        dialAngleDeg = 0;
+        currentNumber = 0;
+        drawDial();
+        resetCombination();
+      });
+
+      // Mute toggle
+      function syncMuteIcon() {
+        muteBtn.textContent = isMuted ? "🔇" : "🔊";
+      }
+
+      muteBtn.addEventListener("click", () => {
+        isMuted = !isMuted;
+        syncMuteIcon();
+        saveState();
+        if (!isMuted) playTickSound();
+      });
+
+      /**
+       * =====================================================================
+       * CLIPBOARD COPY HELPER (navigator.clipboard + textarea fallback)
+       * =====================================================================
+       */
+      function copyText(text, onDone) {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(text).then(onDone).catch(() => {
+            fallbackCopy(text, onDone);
+          });
+        } else {
+          fallbackCopy(text, onDone);
+        }
+      }
+
+      function fallbackCopy(text, onDone) {
+        const ta = document.createElement("textarea");
+        ta.value = text;
+        ta.setAttribute("readonly", "");
+        ta.style.position = "fixed";
+        ta.style.opacity = "0";
+        document.body.appendChild(ta);
+        ta.select();
+        ta.setSelectionRange(0, 99999);
+        try {
+          document.execCommand("copy");
+        } catch (e) {}
+        document.body.removeChild(ta);
+        onDone();
+      }
+
+      copySecretBtn.addEventListener("click", () => {
+        copyText(activeConfig.secret, () => {
+          copySecretIcon.textContent = "✅";
+          copySecretText.textContent = "Copied! Paste in Goosechase";
+          setTimeout(() => {
+            copySecretIcon.textContent = "📋";
+            copySecretText.textContent = "Copy Secret Word";
+          }, 2600);
+        });
+      });
+
+      closeWinBtn.addEventListener("click", () => {
+        winModal.classList.add("hidden");
+      });
+
+      /**
+       * =====================================================================
+       * ORGANIZER SETUP MODAL & LINK GENERATOR
+       * =====================================================================
+       */
+      function openSetupModal() {
+        cfgR1.value = activeConfig.riddles[0];
+        cfgN1.value = activeConfig.combo[0];
+        cfgR2.value = activeConfig.riddles[1];
+        cfgN2.value = activeConfig.combo[1];
+        cfgR3.value = activeConfig.riddles[2];
+        cfgN3.value = activeConfig.combo[2];
+        cfgSecret.value = activeConfig.secret;
+        linkOutputBox.classList.add("hidden");
+        setupModal.classList.remove("hidden");
+      }
+
+      openSetupBtn.addEventListener("click", openSetupModal);
+
+      brandTapTarget.addEventListener("click", () => {
+        tapCount += 1;
+        clearTimeout(tapTimer);
+        if (tapCount >= 5) {
+          tapCount = 0;
+          openSetupModal();
+        } else {
+          tapTimer = setTimeout(() => { tapCount = 0; }, 1500);
+        }
+      });
+
+      closeSetupBtn.addEventListener("click", () => {
+        setupModal.classList.add("hidden");
+      });
+
+      function readSetupForm() {
+        const clampNum = (val, fallback) => {
+          const parsed = parseInt(val, 10);
+          if (Number.isNaN(parsed)) return fallback;
+          return ((parsed % 40) + 40) % 40;
+        };
+
+        return {
+          riddles: [
+            cfgR1.value.trim() || DEFAULT_CONFIG.riddles[0],
+            cfgR2.value.trim() || DEFAULT_CONFIG.riddles[1],
+            cfgR3.value.trim() || DEFAULT_CONFIG.riddles[2]
+          ],
+          combo: [
+            clampNum(cfgN1.value, 10),
+            clampNum(cfgN2.value, 9),
+            clampNum(cfgN3.value, 24)
+          ],
+          secret: (cfgSecret.value.trim() || DEFAULT_CONFIG.secret).toUpperCase()
+        };
+      }
+
+      previewSetupBtn.addEventListener("click", () => {
+        activeConfig = readSetupForm();
+        saveState({ preset: activeConfig });
+        dialAngleDeg = 0;
+        currentNumber = 0;
+        drawDial();
+        resetCombination();
+        setupModal.classList.add("hidden");
+      });
+
+      generateLinkBtn.addEventListener("click", () => {
+        activeConfig = readSetupForm();
+        saveState({ preset: activeConfig });
+        const encoded = encodeConfig(activeConfig);
+        const baseUrl = window.location.origin + window.location.pathname;
+        shareUrlField.value = `${baseUrl}?c=${encoded}`;
+        linkOutputBox.classList.remove("hidden");
+      });
+
+      copyLinkBtn.addEventListener("click", () => {
+        copyText(shareUrlField.value, () => {
+          copyLinkBtn.textContent = "✅ Link Copied for Goosechase!";
+          setTimeout(() => {
+            copyLinkBtn.textContent = "Copy Link for Goosechase";
+          }, 2500);
+        });
+      });
+
+      // Initialize App
+      loadState();
+      syncMuteIcon();
+      updateStepUI();
+      updateReadoutUI();
+      drawDial();
+    })();
+  </script>
+</body>
+</html>
